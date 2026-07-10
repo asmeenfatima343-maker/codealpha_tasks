@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flashcards — Study Deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F6F1E4;
+    --paper-line:#DDD4BE;
+    --ink:#2B2A26;
+    --ink-soft:#6B6558;
+    --maroon:#8C3B2E;
+    --maroon-dark:#6B2A20;
+    --sage:#4E6B52;
+    --sage-light:#DCE6D8;
+    --amber:#B8842E;
+    --amber-light:#F3E3C4;
+    --card-bg:#FFFDF7;
+    --shadow:0 1px 0 rgba(43,42,38,0.06);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:var(--paper);
+    background-image:
+      linear-gradient(var(--paper-line) 1px, transparent 1px);
+    background-size: 100% 32px;
+    font-family:'Inter', sans-serif;
+    color:var(--ink);
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:48px 20px;
+  }
+  .app{
+    width:100%;
+    max-width:640px;
+  }
+  .app-header{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    margin-bottom:28px;
+  }
+  .app-header h1{
+    font-family:'Lora', serif;
+    font-weight:600;
+    font-size:26px;
+    margin:0;
+    letter-spacing:-0.01em;
+  }
+  .app-header .tab{
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    color:var(--ink-soft);
+    background:var(--card-bg);
+    border:1px solid var(--paper-line);
+    border-radius:4px;
+    padding:4px 10px;
+  }
+  .deck-empty{
+    text-align:center;
+    padding:64px 24px;
+    background:var(--card-bg);
+    border:1px solid var(--paper-line);
+    border-radius:10px;
+  }
+  .deck-empty p{color:var(--ink-soft); font-size:15px; margin:0 0 16px;}
+  .card-stage{
+    position:relative;
+    margin-bottom:20px;
+  }
+  .card{
+    position:relative;
+    background:var(--card-bg);
+    border:1px solid var(--paper-line);
+    border-radius:10px;
+    min-height:280px;
+    padding:36px 32px;
+    display:flex;
+    flex-direction:column;
+    box-shadow:0 2px 0 rgba(43,42,38,0.05), 0 8px 20px rgba(43,42,38,0.04);
+  }
+  .card::before{
+    content:"";
+    position:absolute;
+    left:52px; top:0; bottom:0;
+    width:1px;
+    background:rgba(140,59,46,0.15);
+  }
+  .card-index{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+    margin-bottom:18px;
+    padding-left:20px;
+  }
+  .card-label{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color:var(--maroon);
+    font-weight:600;
+    margin-bottom:10px;
+    padding-left:20px;
+  }
+  .card-label.answer-label{color:var(--sage);}
+  .card-content{
+    font-family:'Lora', serif;
+    font-size:21px;
+    line-height:1.55;
+    padding-left:20px;
+    flex:1;
+    display:flex;
+    align-items:center;
+  }
+  .card-content.is-answer{color:var(--sage);}
+  .card-footer{
+    display:flex;
+    justify-content:flex-end;
+    padding-left:20px;
+    margin-top:16px;
+  }
+  button{
+    font-family:'Inter', sans-serif;
+    cursor:pointer;
+  }
+  .btn{
+    border:1px solid var(--paper-line);
+    background:var(--card-bg);
+    color:var(--ink);
+    font-size:14px;
+    font-weight:500;
+    padding:9px 16px;
+    border-radius:7px;
+    transition:background 0.12s ease, border-color 0.12s ease, transform 0.05s ease;
+  }
+  .btn:hover{background:var(--paper); border-color:#C9BE9E;}
+  .btn:active{transform:scale(0.97);}
+  .btn:disabled{opacity:0.4; cursor:not-allowed;}
+  .btn-show{
+    background:var(--maroon);
+    border-color:var(--maroon);
+    color:#FBF3EF;
+  }
+  .btn-show:hover{background:var(--maroon-dark); border-color:var(--maroon-dark);}
+  .nav-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:32px;
+  }
+  .nav-row .btn{min-width:96px;}
+  .progress{
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    color:var(--ink-soft);
+  }
+  .toolbar{
+    display:flex;
+    gap:10px;
+    margin-bottom:14px;
+  }
+  .toolbar .btn{font-size:13px; padding:8px 14px;}
+  .btn-danger{color:var(--maroon);}
+  .btn-danger:hover{background:#F7E9E6; border-color:#E3BCB2;}
+  .section-divider{
+    border:none;
+    border-top:1px solid var(--paper-line);
+    margin:36px 0 24px;
+  }
+  .manage-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:14px;
+  }
+  .manage-header h2{
+    font-family:'Lora', serif;
+    font-size:17px;
+    font-weight:600;
+    margin:0;
+  }
+  .list-item{
+    display:flex;
+    align-items:flex-start;
+    gap:12px;
+    background:var(--card-bg);
+    border:1px solid var(--paper-line);
+    border-radius:8px;
+    padding:12px 14px;
+    margin-bottom:8px;
+  }
+  .list-item .num{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+    padding-top:2px;
+    min-width:20px;
+  }
+  .list-item .body{flex:1; min-width:0;}
+  .list-item .q{font-size:14px; font-weight:500; margin:0 0 3px;}
+  .list-item .a{font-size:13px; color:var(--ink-soft); margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .list-item .actions{display:flex; gap:6px; flex-shrink:0;}
+  .icon-btn{
+    border:1px solid var(--paper-line);
+    background:transparent;
+    width:30px; height:30px;
+    border-radius:6px;
+    display:flex; align-items:center; justify-content:center;
+    color:var(--ink-soft);
+    font-size:14px;
+  }
+  .icon-btn:hover{background:var(--paper);}
+  .icon-btn.danger:hover{background:#F7E9E6; color:var(--maroon); border-color:#E3BCB2;}
+  .form-card{
+    background:var(--card-bg);
+    border:1px solid var(--paper-line);
+    border-radius:8px;
+    padding:16px;
+    margin-bottom:16px;
+  }
+  .form-card label{
+    display:block;
+    font-size:12px;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    color:var(--ink-soft);
+    margin-bottom:6px;
+  }
+  .form-card textarea{
+    width:100%;
+    font-family:'Inter', sans-serif;
+    font-size:14px;
+    color:var(--ink);
+    border:1px solid var(--paper-line);
+    border-radius:6px;
+    padding:10px 12px;
+    resize:vertical;
+    min-height:52px;
+    margin-bottom:14px;
+    background:#FFFEFB;
+  }
+  .form-card textarea:focus{outline:2px solid rgba(140,59,46,0.3); outline-offset:1px;}
+  .form-actions{display:flex; gap:8px; justify-content:flex-end;}
+  .btn-primary{
+    background:var(--ink);
+    color:#FBF3EF;
+    border-color:var(--ink);
+  }
+  .btn-primary:hover{background:#454138; border-color:#454138;}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="app-header">
+    <h1>Flashcards</h1>
+    <span class="tab" id="deckCount">0 cards</span>
+  </div>
+
+  <div id="studyArea"></div>
+
+  <hr class="section-divider">
+
+  <div class="manage-header">
+    <h2>Manage cards</h2>
+    <button class="btn btn-primary" id="addNewBtn">+ Add card</button>
+  </div>
+
+  <div id="formSlot"></div>
+  <div id="cardList"></div>
+</div>
+
+<script>
+let deck = [
+  { id: 1, q: "What does IAM stand for?", a: "Identity and Access Management — the discipline of controlling who can access what within a system." },
+  { id: 2, q: "What is the difference between authentication and authorization?", a: "Authentication verifies who you are; authorization determines what you're allowed to do." },
+  { id: 3, q: "What is Microsoft Entra ID formerly known as?", a: "Azure Active Directory (Azure AD)." },
+];
+let nextId = 4;
+let currentIndex = 0;
+let showingAnswer = false;
+let editingId = null;
+let formMode = null; // 'add' | 'edit'
+
+const studyArea = document.getElementById('studyArea');
+const formSlot = document.getElementById('formSlot');
+const cardList = document.getElementById('cardList');
+const deckCount = document.getElementById('deckCount');
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function renderStudy(){
+  deckCount.textContent = deck.length + (deck.length === 1 ? ' card' : ' cards');
+
+  if(deck.length === 0){
+    studyArea.innerHTML = `
+      <div class="deck-empty">
+        <p>No flashcards yet. Add your first card below to start studying.</p>
+      </div>`;
+    return;
+  }
+
+  if(currentIndex >= deck.length) currentIndex = deck.length - 1;
+  if(currentIndex < 0) currentIndex = 0;
+
+  const card = deck[currentIndex];
+
+  studyArea.innerHTML = `
+    <div class="nav-row">
+      <button class="btn" id="prevBtn" ${currentIndex === 0 ? 'disabled' : ''}>&larr; Previous</button>
+      <span class="progress">${currentIndex + 1} / ${deck.length}</span>
+      <button class="btn" id="nextBtn" ${currentIndex === deck.length - 1 ? 'disabled' : ''}>Next &rarr;</button>
+    </div>
+    <div class="card-stage">
+      <div class="card">
+        <div class="card-index">CARD ${String(currentIndex + 1).padStart(2, '0')}</div>
+        <div class="card-label ${showingAnswer ? 'answer-label' : ''}">${showingAnswer ? 'Answer' : 'Question'}</div>
+        <div class="card-content ${showingAnswer ? 'is-answer' : ''}">${escapeHtml(showingAnswer ? card.a : card.q)}</div>
+        <div class="card-footer">
+          <button class="btn ${showingAnswer ? '' : 'btn-show'}" id="toggleBtn">${showingAnswer ? 'Show question' : 'Show answer'}</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('prevBtn').onclick = () => { currentIndex--; showingAnswer = false; renderStudy(); };
+  document.getElementById('nextBtn').onclick = () => { currentIndex++; showingAnswer = false; renderStudy(); };
+  document.getElementById('toggleBtn').onclick = () => { showingAnswer = !showingAnswer; renderStudy(); };
+}
+
+function renderList(){
+  if(deck.length === 0){
+    cardList.innerHTML = '';
+    return;
+  }
+  cardList.innerHTML = deck.map((card, i) => `
+    <div class="list-item">
+      <span class="num">${String(i + 1).padStart(2, '0')}</span>
+      <div class="body">
+        <p class="q">${escapeHtml(card.q)}</p>
+        <p class="a">${escapeHtml(card.a)}</p>
+      </div>
+      <div class="actions">
+        <button class="icon-btn" title="Edit" data-edit="${card.id}">✎</button>
+        <button class="icon-btn danger" title="Delete" data-delete="${card.id}">✕</button>
+      </div>
+    </div>
+  `).join('');
+
+  cardList.querySelectorAll('[data-edit]').forEach(btn => {
+    btn.onclick = () => openForm('edit', Number(btn.dataset.edit));
+  });
+  cardList.querySelectorAll('[data-delete]').forEach(btn => {
+    btn.onclick = () => deleteCard(Number(btn.dataset.delete));
+  });
+}
+
+function openForm(mode, id){
+  formMode = mode;
+  editingId = id || null;
+  const card = mode === 'edit' ? deck.find(c => c.id === id) : { q: '', a: '' };
+
+  formSlot.innerHTML = `
+    <div class="form-card">
+      <label for="qInput">Question</label>
+      <textarea id="qInput" placeholder="Type the question">${escapeHtml(card.q)}</textarea>
+      <label for="aInput">Answer</label>
+      <textarea id="aInput" placeholder="Type the answer">${escapeHtml(card.a)}</textarea>
+      <div class="form-actions">
+        <button class="btn" id="cancelFormBtn">Cancel</button>
+        <button class="btn btn-primary" id="saveFormBtn">${mode === 'edit' ? 'Save changes' : 'Add card'}</button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('cancelFormBtn').onclick = closeForm;
+  document.getElementById('saveFormBtn').onclick = saveForm;
+  document.getElementById('qInput').focus();
+}
+
+function closeForm(){
+  formMode = null;
+  editingId = null;
+  formSlot.innerHTML = '';
+}
+
+function saveForm(){
+  const q = document.getElementById('qInput').value.trim();
+  const a = document.getElementById('aInput').value.trim();
+  if(!q || !a){
+    alert('Both question and answer are required.');
+    return;
+  }
+  if(formMode === 'edit'){
+    const card = deck.find(c => c.id === editingId);
+    card.q = q;
+    card.a = a;
+  } else {
+    deck.push({ id: nextId++, q, a });
+    currentIndex = deck.length - 1;
+    showingAnswer = false;
+  }
+  closeForm();
+  renderStudy();
+  renderList();
+}
+
+function deleteCard(id){
+  const idx = deck.findIndex(c => c.id === id);
+  if(idx === -1) return;
+  deck.splice(idx, 1);
+  if(currentIndex > idx) currentIndex--;
+  showingAnswer = false;
+  closeForm();
+  renderStudy();
+  renderList();
+}
+
+document.getElementById('addNewBtn').onclick = () => openForm('add');
+
+renderStudy();
+renderList();
+</script>
+
+</body>
+</html>
